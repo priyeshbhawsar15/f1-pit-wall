@@ -28,7 +28,7 @@ services:
     pids_limit: 200
     mem_limit: 256m
     logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     env_file: /docker/f1-app/secrets/cache.env
     user: "999:1000"
