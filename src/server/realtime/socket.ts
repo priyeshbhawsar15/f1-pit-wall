@@ -1,8 +1,12 @@
 import { Server as HttpServer } from 'http';
 import { Server as SocketIOServer } from 'socket.io';
+import { sanitizePublicEvent } from '../public/access';
 import { getSubscriber, RedisChannel } from './redis';
 
+const MAX_PUBLIC_VIEWERS = 50;
+
 let io: SocketIOServer | null = null;
+let publicIo: SocketIOServer | null = null;
 
 export function initSocketIO(httpServer: HttpServer): SocketIOServer {
   io = new SocketIOServer(httpServer, {
@@ -48,12 +52,28 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
       const data = JSON.parse(message);
       const eventName = channel.replace('f1:', '');
       io.emit(eventName, data);
+      if (publicIo?.engine.clientsCount) publicIo.emit(eventName, sanitizePublicEvent(eventName, data));
     } catch (err) {
       console.error('[Socket.IO] Failed to relay message:', err);
     }
   });
 
   return io;
+}
+
+/** Live feed for the public view. It only sends: no handler is registered for incoming messages. */
+export function initPublicSocketIO(httpServer: HttpServer): SocketIOServer {
+  const server: SocketIOServer = new SocketIOServer(httpServer, {
+    serveClient: false,
+    transports: ['websocket'],
+    maxHttpBufferSize: 1_000,
+    allowRequest: (_, callback) => {
+      const full = server.engine.clientsCount >= MAX_PUBLIC_VIEWERS;
+      callback(full ? 'Too many viewers' : null, !full);
+    },
+  });
+  publicIo = server;
+  return server;
 }
 
 export function getIO(): SocketIOServer | null {

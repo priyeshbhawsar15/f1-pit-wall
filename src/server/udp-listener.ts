@@ -288,6 +288,7 @@ export function startUDPListener(): dgram.Socket {
             num: p.raceNumber,
             ai: p.aiControlled,
             nat: p.nationality,
+            did: p.driverId,
             tel: p.yourTelemetry,
           }));
           publish(RedisChannel.Participants, {

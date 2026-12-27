@@ -1,13 +1,16 @@
 services:
   timescaledb:
+    stop_grace_period: 60s
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    mem_limit: 1g
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
     image: timescale/timescaledb:latest-pg16
     restart: unless-stopped
-    ports:
-      - "5432:5432"
+    env_file: /docker/f1-app/secrets/db.env
     environment:
       POSTGRES_DB: f1telemetry
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./prisma/migrations/init/migration.sql:/docker-entrypoint-initdb.d/01-hypertables.sql
@@ -21,10 +24,15 @@ services:
       retries: 5
 
   redis:
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    mem_limit: 256m
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
     image: redis:7-alpine
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    env_file: /docker/f1-app/secrets/cache.env
+    user: "999:1000"
+    command: ["sh", "-ec", "printf 'requirepass %s\\n' \"$$REDISCLI_AUTH\" | redis-server -"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -32,16 +40,25 @@ services:
       retries: 5
 
   web:
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    mem_limit: 768m
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+    env_file: /docker/f1-app/secrets/web.env
     build: .
     restart: unless-stopped
     ports:
-      - "3333:3333"
+      - "127.0.0.1:3333:3333"
+      # Read-only view for the internet. Only this port may be published through a tunnel.
+      - "${PUBLIC_BIND:-127.0.0.1}:3334:3334"
       - "20777:20777/udp"
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@timescaledb:5432/f1telemetry
-      REDIS_URL: redis://redis:6379
       UDP_HOST: "0.0.0.0"
       UDP_PORT: "20777"
+      PUBLIC_PORT: "3334"
     depends_on:
       timescaledb:
         condition: service_healthy
