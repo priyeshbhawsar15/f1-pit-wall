@@ -167,9 +167,22 @@ Copy `.env.example` to `.env` for local development. Do not commit `.env` or rea
 | `UDP_PORT` | `20777` | UDP port receiving game telemetry. Keep it aligned with the game setting and Compose mapping. |
 | `NEXT_PUBLIC_SOCKET_URL` | `http://localhost:3333` | Browser URL used for the Socket.IO connection. |
 | `PORT` | `3333` in the custom server fallback | HTTP port for the Next.js application. |
+| `PUBLIC_PORT` | `3334` in Compose, off when unset | Port for the read-only public view. |
+| `PUBLIC_BIND` | `127.0.0.1` | Host address Compose publishes the public view on. |
 | `NODE_ENV` | Development unless overridden | Runtime mode; Docker sets production in the final image. |
 
 The sample connection strings intentionally use placeholder local development credentials. Use a secret manager or environment injection for any shared or deployed environment.
+
+### Read-only public view
+
+The app listens on two ports. `3333` is the full app and has no login, so keep it on a private network. `3334` is a view-only copy for the internet:
+
+- It accepts only `GET` and `HEAD`, and only the pages and API reads listed in `src/server/public/access.ts`.
+- Edit controls are hidden, but the server enforces the rule.
+- People without a saved player profile appear as `Car N`. Live data shows every human that way.
+- Live updates are one-way.
+
+Point a tunnel or public proxy at `3334` only, never at `3333`.
 
 ## Validation
 

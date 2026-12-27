@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { Gauge, Pause, Play, RotateCcw, SkipBack, SkipForward, Timer } from 'lucide-react';
 import { TrackStage } from '@/components/TrackStage';
 import { Avatar, EmptyState, ErrorState, LoadingState, PageIntro, Stat, StatusPill, Surface } from '@/components/UI';
+import { useReadOnly } from '@/hooks/useReadOnly';
 import { requestJson, useResource } from '@/hooks/useResource';
 import type { HumanProfile, ReplayMotion, ReplayResponse, SessionEvent, SessionRow } from '@/lib/frontend-types';
 import { cn, eventName, formatGap, formatLapTime, sessionName, trackName } from '@/lib/presentation';
@@ -13,6 +14,7 @@ const PAGE_SIZE = 400;
 
 export default function ReplayPage() {
   const { id } = useParams<{ id: string }>();
+  const readOnly = useReadOnly();
   const searchParams = useSearchParams();
   const sessions = useResource<SessionRow[]>('/api/sessions', []);
   const profiles = useResource<HumanProfile[]>('/api/players', []);
@@ -154,7 +156,7 @@ export default function ReplayPage() {
 
       <div className="replay-context">
         <Surface title="Race moments" caption="Select a moment to orient the replay timeline"><div className="moment-list">{moments.data?.events.length ? moments.data.events.map((event) => <button key={event.id} onClick={() => { if (event.sessionTimeMs && frameTimes.length) setFrameIndex(Math.min(frameTimes.length - 1, Math.floor(event.sessionTimeMs / 100))); }}><i /><span><strong>{eventName(event.eventCode)}</strong><small>{event.sessionTimeMs ? `${Math.floor(event.sessionTimeMs / 60000)}:${String(Math.floor(event.sessionTimeMs / 1000) % 60).padStart(2,'0')}` : 'Time unavailable'}</small></span><Timer /></button>) : <div className="quiet-message">No stored race events for this session.</div>}</div></Surface>
-        <Surface title="Driver assignments" caption="Connect anonymous cars to persistent profiles"><div className="assignment-list">{(moments.data?.participants || session?.participants || []).filter((item) => item.aiControlled === false || item.humanProfileId).map((participant) => <label key={participant.carIndex}><span>Car {participant.carIndex + 1} · {participant.name}</span><select className="input" value={participant.humanProfileId || ''} onChange={(event) => assign(participant.carIndex, event.target.value || null)}><option value="">Unassigned</option>{profiles.data?.map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}</select></label>)}</div></Surface>
+        {!readOnly && <Surface title="Driver assignments" caption="Connect anonymous cars to persistent profiles"><div className="assignment-list">{(moments.data?.participants || session?.participants || []).filter((item) => item.aiControlled === false || item.humanProfileId).map((participant) => <label key={participant.carIndex}><span>Car {participant.carIndex + 1} · {participant.name}</span><select className="input" value={participant.humanProfileId || ''} onChange={(event) => assign(participant.carIndex, event.target.value || null)}><option value="">Unassigned</option>{profiles.data?.map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}</select></label>)}</div></Surface>}
         <Surface title="Replay capability" caption="Honest about recorded data"><div className="capability-list"><span><Gauge />Motion and lap timing<strong>Available</strong></span><span><Gauge />Historical pedals and ERS<strong className="unavailable">Not recorded by replay API</strong></span></div></Surface>
       </div>
     </> : <EmptyState title="Replay motion is unavailable" message={sessionUID ? 'This session has no persisted motion frames. Race context and assignments remain available.' : 'The session UID is missing. Open replay from the session archive to preserve it.'} action={<button className="button" onClick={loadReplay}>Try replay again</button>} />}
