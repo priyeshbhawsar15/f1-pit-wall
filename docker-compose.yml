@@ -40,6 +40,8 @@ services:
       retries: 5
 
   web:
+    # Matches the owner of the photo folder below.
+    user: "1000:1000"
     read_only: true
     tmpfs: ["/tmp:mode=1777"]
     cap_drop: ["ALL"]
@@ -55,7 +57,10 @@ services:
       # Read-only view for the internet. Only this port may be published through a tunnel.
       - "${PUBLIC_BIND:-127.0.0.1}:3334:3334"
       - "20777:20777/udp"
+    volumes:
+      - /docker/f1-app/avatars:/data/avatars
     environment:
+      AVATAR_DIR: /data/avatars
       UDP_HOST: "0.0.0.0"
       UDP_PORT: "20777"
       PUBLIC_PORT: "3334"

@@ -525,11 +525,11 @@ Queries any hypertable for a specific session and optional car index with time r
 | Param | Required | Default | Description |
 |---|---|---|---|
 | `sessionUID` | Yes | — | Session UID |
-| `table` | No | `telemetry_samples` | One of: `telemetry_samples`, `motion_samples`, `lap_data_samples`, `car_status_samples`, `car_damage_samples` |
+| `table` | No | `telemetry_samples` | One of: `telemetry_samples`, `motion_samples`, `lap_data_samples`, `car_damage_samples` |
 | `carIndex` | No | all cars | Filter to specific car |
 | `from` | No | — | ISO timestamp lower bound |
 | `to` | No | — | ISO timestamp upper bound |
-| `limit` | No | 500 | Max rows returned |
+| `limit` | No | 500 | Max rows returned, up to 5000 |
 
 ### `GET /api/replay`
 Fetches motion, lap data, car status, and telemetry for a session replay.

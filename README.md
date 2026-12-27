@@ -168,6 +168,7 @@ Copy `.env.example` to `.env` for local development. Do not commit `.env` or rea
 | `NEXT_PUBLIC_SOCKET_URL` | `http://localhost:3333` | Browser URL used for the Socket.IO connection. |
 | `PORT` | `3333` in the custom server fallback | HTTP port for the Next.js application. |
 | `PUBLIC_PORT` | `3334` in Compose, off when unset | Port for the read-only public view. |
+| `AVATAR_DIR` | `/data/avatars` in Compose, `data/avatars` otherwise | Folder for uploaded player photos. Compose mounts `/docker/f1-app/avatars` there; user 1000 must be able to write to it. |
 | `PUBLIC_BIND` | `127.0.0.1` | Host address Compose publishes the public view on. |
 | `NODE_ENV` | Development unless overridden | Runtime mode; Docker sets production in the final image. |
 
