@@ -11,7 +11,7 @@ type Params = Record<string, (value: string) => boolean>;
 const isUuid = (value: string) => uuid.test(value);
 const isDate = (value: string) => date.test(value) && !Number.isNaN(Date.parse(value));
 
-// /api/telemetry is left out on purpose: it builds SQL from its query string.
+// /api/telemetry is left out on purpose: no public page uses it.
 const API_ROUTES: Array<{ path: RegExp; params: Params; required?: string[] }> = [
   { path: /^\/api\/players$/, params: {} },
   { path: new RegExp(`^/api/players/${UUID}$`), params: {} },

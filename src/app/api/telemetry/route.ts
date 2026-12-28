@@ -1,41 +1,25 @@
+import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { parseTelemetryQuery } from '@/lib/telemetry-query';
 
 export async function GET(request: NextRequest) {
+  const query = parseTelemetryQuery(new URL(request.url).searchParams);
+  if (typeof query === 'string') return NextResponse.json({ error: query }, { status: 400 });
+
   try {
-    const { searchParams } = new URL(request.url);
-    const sessionUID = searchParams.get('sessionUID');
-    const carIndex = searchParams.get('carIndex');
-    const table = searchParams.get('table') || 'telemetry_samples';
-    const from = searchParams.get('from');
-    const to = searchParams.get('to');
-    const limit = parseInt(searchParams.get('limit') || '500', 10);
+    const conditions: Prisma.Sql[] = [Prisma.sql`session_uid = ${query.sessionUID}`];
+    if (query.carIndex !== null) conditions.push(Prisma.sql`car_index = ${query.carIndex}`);
+    if (query.from) conditions.push(Prisma.sql`time >= ${query.from}`);
+    if (query.to) conditions.push(Prisma.sql`time <= ${query.to}`);
 
-    const allowedTables = [
-      'telemetry_samples', 'motion_samples', 'lap_data_samples',
-      'car_damage_samples',
-    ];
-    if (!allowedTables.includes(table)) {
-      return NextResponse.json({ error: 'Invalid table' }, { status: 400 });
-    }
-
-    if (!sessionUID) {
-      return NextResponse.json({ error: 'sessionUID required' }, { status: 400 });
-    }
-
-    let whereClause = `WHERE session_uid = ${sessionUID}`;
-    if (carIndex !== null && carIndex !== undefined) {
-      whereClause += ` AND car_index = ${parseInt(carIndex, 10)}`;
-    }
-    if (from) {
-      whereClause += ` AND time >= '${from}'`;
-    }
-    if (to) {
-      whereClause += ` AND time <= '${to}'`;
-    }
-
-    const query = `SELECT * FROM ${table} ${whereClause} ORDER BY time ASC LIMIT ${limit}`;
-    const rows = await prisma.$queryRawUnsafe(query);
+    // The table name comes from a fixed list. Every other value is sent as a bound parameter.
+    const rows = await prisma.$queryRaw(Prisma.sql`
+      SELECT * FROM ${Prisma.raw(query.table)}
+      WHERE ${Prisma.join(conditions, ' AND ')}
+      ORDER BY time ASC
+      LIMIT ${query.limit}
+    `);
 
     return NextResponse.json(rows);
   } catch (error: any) {
