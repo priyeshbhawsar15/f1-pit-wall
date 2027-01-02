@@ -21,7 +21,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^12.40.0",
     "ioredis": "^5.10.1",
-    "lucide-react": "^1.96.0",
+    "lucide-react": "^1.97.0",
     "next": "^14.2.35",
     "postcss": "^8.5.15",
     "prisma": "^6.19.3",
